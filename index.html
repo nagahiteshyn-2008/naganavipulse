@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NagaNaviPulse</title>
+<style>
+*{box-sizing:border-box;font-family:Arial} body{margin:0;background:#FFF7ED}
+header{background:#111827;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:20px} header span{color:#F97316}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px #0001;margin:14px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin:6px 0;font-size:15px}
+button{background:#F97316;color:#fff;border:0;padding:13px;border-radius:10px;font-weight:700;width:100%;cursor:pointer;font-size:15px}
+button.sec{background:#111827} .row{display:grid;grid-template-columns:1fr 1fr;gap:14px} @media(max-width:700px){.row{grid-template-columns:1fr}}
+.item{display:flex;justify-content:space-between;background:#FFF7ED;padding:10px;border-radius:10px;margin:6px 0}
+.bill{background:#F9FAFB;padding:12px;border-radius:10px;margin-top:10px}
+.hidden{display:none} .pill{background:#FEF3C7;padding:6px 10px;border-radius:20px;font-size:12px;display:inline-block}
+</style>
+</head>
+<body>
+<header><div><b>NagaNavi<span>Pulse</span></b><div style="font-size:12px;opacity:.7">Your Shop • Bengaluru</div></div><div style="font-size:12px">Safe demo mode • No payment</div></header>
+
+<!-- STEP 1 : TELL US ABOUT YOU -->
+<div id="step1" class="card" style="max-width:520px;margin:20px auto">
+<h2>Tell us about you</h2>
+<p style="color:#666;font-size:14px">Fill once. This will be used in your bills.</p>
+<label>Shop name</label><input id="shop" placeholder="Ex: Hitesh Stores">
+<label>Owner name</label><input id="owner" placeholder="Ex: Nagahitesh">
+<label>Shop address</label><input id="addr" placeholder="Ex: HSR Layout, Bengaluru">
+<label>Pincode</label><input id="pin" placeholder="Ex: 560102">
+<label>Preferred language</label>
+<select id="lang"><option>Kannada</option><option>English</option><option>Hindi</option></select>
+<button onclick="saveShop()">Save and continue →</button>
+<p style="font-size:12px;color:#888;text-align:center">This is YOUR separate website. Not IndiePulse.</p>
+</div>
+
+<!-- STEP 2 : DASHBOARD -->
+<div id="step2" class="hidden">
+<div class="card"><b id="welcome">Welcome!</b> <span class="pill" id="shopPill"></span><br><small style="color:#666">Now sell like Swiggy / Blinkit</small></div>
+<div class="row">
+<div class="card">
+<h3>Retail Bill</h3>
+<p style="font-size:13px;color:#666">Type like Swiggy. Ex: 2 burger, 1 pizza, 1 biryani</p>
+<textarea id="order" rows="3" placeholder="e.g. 2 burger, 1 pizza, 1 biryani, 2 kg onion, 1 kg sugar"></textarea>
+<button onclick="parseBill()">Parse retail bill →</button>
+<button class="sec" style="margin-top:8px" onclick="voice()">🎤 Speak Order (Kannada / English)</button>
+<div id="billOut"></div>
+<h4 style="margin-top:16px">Quick Add - Tap to Add</h4>
+<div id="menu"></div>
+</div>
+<div class="card">
+<h3>Quick-commerce partner bridge</h3>
+<p style="font-size:13px;color:#666">Pincode: <b id="pinShow"></b></p>
+<button class="sec" onclick="loadInv()">Load kirana inventory</button>
+<div id="inv" style="margin-top:10px"></div>
+<div style="display:flex;gap:8px;margin-top:10px"><button onclick="simulate('Blinkit')">Simulate Blinkit order</button><button class="sec" onclick="simulate('Zepto')">Simulate Zepto order</button></div>
+<div id="simOut"></div>
+</div>
+</div>
+</div>
+
+<script>
+let prices={burger:100,pizza:200,biryani:150,onion:40,sugar:45,rice:60,tomato:30,potato:35,milk:28,chips:20,biscuit:15,dal:120,oil:140,curd:30};
+let menu=Object.keys(prices);
+function saveShop(){
+  let s=document.getElementById('shop').value||'Hitesh Stores';
+  let o=document.getElementById('owner').value||'Nagahitesh';
+  let a=document.getElementById('addr').value||'Bengaluru';
+  let p=document.getElementById('pin').value||'560102';
+  document.getElementById('step1').classList.add('hidden');
+  document.getElementById('step2').classList.remove('hidden');
+  document.getElementById('welcome').innerText='Welcome, '+o+' • '+s;
+  document.getElementById('shopPill').innerText=a+' • '+p;
+  document.getElementById('pinShow').innerText=p;
+  renderMenu();
+}
+function renderMenu(){
+  document.getElementById('menu').innerHTML=menu.map(k=>`<div class="item"><span>${k} - ₹${prices[k]}</span><button style="width:auto;padding:8px 14px" onclick="addItem('${k}')">+ Add</button></div>`).join('');
+}
+function addItem(k){ let t=document.getElementById('order'); t.value=t.value? t.value+', 1 '+k : '1 '+k; parseBill(); }
+function parseBill(){
+  let txt=document.getElementById('order').value.toLowerCase();
+  let total=0, rows='';
+  menu.forEach(k=>{
+    let m=txt.match(new RegExp('(\\d+)\\s*(?:kg|gm|pcs|packet|)\\s*'+k));
+    let qty=m?parseInt(m[1]):(txt.includes(k)?1:0);
+    if(qty>0){ let amt=qty*prices[k]; total+=amt; rows+=`<div style="display:flex;justify-content:space-between"><span>${qty} x ${k}</span><b>₹${amt}</b></div>`; }
+  });
+  if(!rows) rows='<p style="color:#888">Type: 2 burger, 1 pizza, 1 biryani</p>';
+  document.getElementById('billOut').innerHTML=`<div class="bill"><h4>Your Bill</h4>${rows}<hr><div style="display:flex;justify-content:space-between"><b>Total</b><b>₹${total}</b></div><button style="margin-top:10px" onclick="alert('Order Saved! This is demo, no money taken.')">Save Order & Print Bill</button></div>`;
+}
+function loadInv(){
+  document.getElementById('inv').innerHTML=menu.map(k=>`<div class="item"><span>${k}</span><span>₹${prices[k]} • In Stock</span></div>`).join('');
+}
+function simulate(app){
+  let total=Math.floor(Math.random()*300)+150;
+  document.getElementById('simOut').innerHTML=`<div class="bill"><b>${app} Order Simulated!</b><br>Order ID: ${app.toUpperCase()}-${Math.floor(Math.random()*9000)+1000}<br>Amount: ₹${total}<br>Status: Partner will pickup in 10 mins<br><small>Demo only - No real order</small></div>`;
+}
+function voice(){
+  try{ let r=new (window.SpeechRecognition||window.webkitSpeechRecognition)(); r.lang='en-IN'; r.onresult=e=>{document.getElementById('order').value=e.results[0][0].transcript; parseBill();}; r.start(); alert('Speak now: 2 burger, 1 pizza'); }catch(e){ alert('Mic not supported in this browser. Type instead.'); }
+}
+</script>
+</body>
+</html>
